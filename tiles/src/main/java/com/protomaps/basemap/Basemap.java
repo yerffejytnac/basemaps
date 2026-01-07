@@ -178,6 +178,7 @@ public class Basemap extends ForwardingProfile {
                                 Valid values: boundaries, buildings, landuse, landcover,
                                               places, pois, roads, transit, water, earth
         --clip=<path>           GeoJSON file path to clip tileset (optional)
+        --clip-buffer=<bool>    Add buffer around clip geometry (default: true)
 
       Common Planetiler Options:
         --output=<path>         Output file path and format (e.g., output.pmtiles)
@@ -235,8 +236,9 @@ public class Basemap extends ForwardingProfile {
     Clip clip = null;
     var clipArg = args.getString("clip", "File path to GeoJSON Polygon or MultiPolygon geometry to clip tileset.", "");
     if (!clipArg.isEmpty()) {
+      boolean clipBuffer = args.getBoolean("clip-buffer", "Add buffer around clip geometry.", true);
       clip =
-        Clip.fromGeoJSONFile(args.getStats(), planetiler.config().minzoom(), planetiler.config().maxzoom(), true,
+        Clip.fromGeoJSONFile(args.getStats(), planetiler.config().minzoom(), planetiler.config().maxzoom(), clipBuffer,
           Paths.get(clipArg));
     }
 
