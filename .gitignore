@@ -1,3 +1,6 @@
 .vscode
 node_modules
 basemaps-assets
+*.pmtiles
+*.pbf
+*.geojson
