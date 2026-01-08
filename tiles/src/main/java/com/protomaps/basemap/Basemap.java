@@ -8,6 +8,7 @@ import com.protomaps.basemap.feature.CountryCoder;
 import com.protomaps.basemap.feature.QrankDb;
 import com.protomaps.basemap.layers.Boundaries;
 import com.protomaps.basemap.layers.Buildings;
+import com.protomaps.basemap.layers.Divisions;
 import com.protomaps.basemap.layers.Earth;
 import com.protomaps.basemap.layers.Landcover;
 import com.protomaps.basemap.layers.Landuse;
@@ -102,6 +103,12 @@ public class Basemap extends ForwardingProfile {
       registerSourceHandler("ne", earth::processNe);
     }
 
+    if (layer.isEmpty() || layer.equals(Divisions.LAYER_NAME)) {
+      var divisions = new Divisions();
+      registerHandler(divisions);
+      registerSourceHandler("overture_divisions", divisions::processOverture);
+    }
+
     if (clip != null) {
       registerHandler(clip);
     }
@@ -175,8 +182,8 @@ public class Basemap extends ForwardingProfile {
                                 (default: monaco, e.g., us/california, washington)
         --maxzoom=<n>           Maximum zoom level (default: 15)
         --layer=<name>          Process only a single layer (optional)
-                                Valid values: boundaries, buildings, landuse, landcover,
-                                              places, pois, roads, transit, water, earth
+                                Valid values: boundaries, buildings, divisions, landuse,
+                                              landcover, places, pois, roads, transit, water, earth
         --clip=<path>           GeoJSON file path to clip tileset (optional)
         --clip-buffer=<bool>    Add buffer around clip geometry (default: true)
 
@@ -212,6 +219,9 @@ public class Basemap extends ForwardingProfile {
 
     String area = args.getString("area", "Geofabrik area name to download, or filename in data/sources/", "monaco");
 
+    // Overture divisions source path (optional, requires pre-downloaded parquet file)
+    Path overtureDivisionsPath = sourcesDir.resolve("overture-divisions.parquet");
+
     var planetiler = Planetiler.create(args)
       .addNaturalEarthSource("ne", nePath, neUrl)
       .addOsmSource("osm", Path.of("data", "sources", area + ".osm.pbf"), "geofabrik:" + area)
@@ -221,6 +231,11 @@ public class Basemap extends ForwardingProfile {
         "https://osmdata.openstreetmap.de/download/land-polygons-split-3857.zip")
       .addGeoPackageSource("landcover", sourcesDir.resolve("daylight-landcover.gpkg"),
         "https://r2-public.protomaps.com/datasets/daylight-landcover.gpkg");
+
+    // Add Overture divisions source if the file exists
+    if (overtureDivisionsPath.toFile().exists()) {
+      planetiler.addParquetSource("overture_divisions", List.of(overtureDivisionsPath));
+    }
 
     Path pgfEncodingZip = sourcesDir.resolve("pgf-encoding.zip");
     Path qrankCsv = sourcesDir.resolve("qrank.csv.gz");
@@ -245,6 +260,7 @@ public class Basemap extends ForwardingProfile {
     List<String> availableLayers = List.of(
       Boundaries.LAYER_NAME,
       Buildings.LAYER_NAME,
+      Divisions.LAYER_NAME,
       Landuse.LAYER_NAME,
       Landcover.LAYER_NAME,
       Places.LAYER_NAME,

@@ -4,3 +4,6 @@ basemaps-assets
 *.pmtiles
 *.pbf
 *.geojson
+data
+.cursor
+.DS_Store
